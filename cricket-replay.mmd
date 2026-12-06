@@ -1,0 +1,52 @@
+flowchart LR
+    subgraph capture["Practice net"]
+        camera_a["Phone A recording"]
+        camera_b["Phone B recording"]
+        calibration_refs["Calibration board, pitch markers, and shared sync cue"]
+    end
+
+    subgraph frontend["React + TypeScript + Three.js"]
+        intake["Upload clips and review calibration"]
+        review["Synchronized video views and ball annotation"]
+        player["Interactive 3D trajectory and pitch map"]
+    end
+
+    subgraph backend["Django + Django REST Framework"]
+        api["Session, upload, and correction API"]
+        jobs["Processing job and status"]
+        metadata[("SQLite locally / PostgreSQL for deployment")]
+        artifacts[("Local media / object storage")]
+    end
+
+    subgraph processing["Python processing pipeline"]
+        runner["Management command locally / background worker in deployment"]
+        alignment["FFmpeg + ffprobe: decode frames and align timestamps"]
+        calibrate["OpenCV: calibrate both cameras in pitch coordinates"]
+        observe["Match ball observations from manual labels or a detector"]
+        reconstruct["Triangulate matched points and estimate the bounce"]
+        result["Versioned trajectory with source frames, estimated gaps, and bounce"]
+        failure["Record failed stage and input action"]
+    end
+
+    camera_a --> intake
+    camera_b --> intake
+    calibration_refs --> intake
+    intake --> api
+    api -->|store clips| artifacts
+    api -->|create job| jobs
+    jobs --> metadata
+    jobs -->|process delivery| runner
+    artifacts -->|load recordings| runner
+    runner --> alignment
+    alignment --> calibrate
+    calibrate --> observe
+    observe --> reconstruct
+    reconstruct --> result
+    runner -.->|on failure| failure
+    failure --> jobs
+    result -->|save replay revision| artifacts
+    result -->|mark complete| jobs
+    jobs -->|status and replay link| api
+    api -->|provide source clips and trajectory| player
+    player -->|inspect matching frames| review
+    review -->|submit corrected observation| api
