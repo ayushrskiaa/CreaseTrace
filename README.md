@@ -41,3 +41,15 @@ To use an existing PostgreSQL instance, skip the Compose command, set `PGDATABAS
 4. Use +Y for height and +Z from the bowling-end stumps toward the batting-end stumps. The current pitch view places the batting-end stumps at Z = 20.12 m. Mark corresponding positions at two or more timestamps and use **Mark bounce** on the bounce frame if you want line and length.
 
 The first slice takes calibrated projection matrices as input. It uses manually aligned frame selections, manual detection and a manual bounce tag. The dashed line connects measured points for display. The project brief and architecture diagram describe the later calibration, tracking, and processing pipeline.
+
+## Deploy the backend on Vercel
+
+Import the repository using backend as the Vercel root directory. Django is detected through manage.py and replay.wsgi.application. Vercel collects admin assets using STATIC_ROOT.
+
+Set DJANGO_SECRET_KEY to a random secret with at least 50 characters. Set DJANGO_DEBUG=0. Set DATABASE_URL to the hosted PostgreSQL connection URL, preserving its sslmode=require parameter. VERCEL_URL and VERCEL_PROJECT_PRODUCTION_URL are accepted automatically. For a custom domain, set DJANGO_PUBLIC_HOST to its hostname or set DJANGO_ALLOWED_HOSTS to comma-separated hostnames.
+
+The backend Vercel project runs python manage.py migrate --noinput as its Build Command before deployment. Set this command in any replacement Vercel project. To create an admin login, run python manage.py createsuperuser from a trusted environment with the hosted database settings. Keep production credentials in environment variables.
+
+The frontend Vercel project uses frontend as its root directory. Its vercel.json proxies API calls to the backend production alias. Update that destination if the backend alias changes.
+
+The current demo API allows public creation and retrieval of deliveries. Saved replay links contain the delivery UUID.

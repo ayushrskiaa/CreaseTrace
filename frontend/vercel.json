@@ -1,0 +1,9 @@
+{
+  "trailingSlash": true,
+  "rewrites": [
+    {
+      "source": "/api/:path*/",
+      "destination": "https://creasetrace-api.vercel.app/api/:path*/"
+    }
+  ]
+}
